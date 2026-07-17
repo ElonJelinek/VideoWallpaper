@@ -30,6 +30,7 @@
 "keepAwake.1hour" = "1 heure";
 "keepAwake.2hours" = "2 heures";
 "keepAwake.5hours" = "5 heures";
+"keepAwake.forever" = "Toujours";
 "keepAwake.custom" = "Personnalisé…";
 "keepAwake.remaining" = "Temps restant : %@";
 "keepAwake.menuActive" = "Garder l’écran éveillé · %@";

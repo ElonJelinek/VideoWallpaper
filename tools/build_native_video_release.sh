@@ -2,7 +2,7 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-VERSION=${VERSION:-0.0.1}
+VERSION=${VERSION:-0.0.2}
 OUTPUT="$ROOT/dist/VideoWallpaper-$VERSION"
 APP="$OUTPUT/VideoWallpaper.app"
 SWIFTC=${SWIFTC:-/Library/Developer/CommandLineTools/usr/bin/swiftc}

@@ -4,6 +4,12 @@ import AppKit
 /// windows attached to the macOS desktop.
 @main
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private enum AudioSuppressionReason: Hashable {
+        case displaySleep
+        case screenSaver
+        case inactiveSession
+    }
+
     private static var shared: AppDelegate!
 
     static func main() {
@@ -17,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var videoLibrary = VideoPlaylistStore()
     private(set) var keepAwake = KeepAwakeController()
     private var statusBar: StatusBarController!
+    private var audioSuppressionReasons = Set<AudioSuppressionReason>()
     private let dockPreferenceKey = "Sharks3DVideoWallpaperShowDockIcon"
 
     var dockIconVisible: Bool {
@@ -52,10 +59,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             name: NSWorkspace.didWakeNotification,
             object: nil
         )
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self,
+            selector: #selector(screensDidSleep),
+            name: NSWorkspace.screensDidSleepNotification,
+            object: nil
+        )
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self,
+            selector: #selector(screensDidWake),
+            name: NSWorkspace.screensDidWakeNotification,
+            object: nil
+        )
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self,
+            selector: #selector(sessionDidResignActive),
+            name: NSWorkspace.sessionDidResignActiveNotification,
+            object: nil
+        )
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self,
+            selector: #selector(sessionDidBecomeActive),
+            name: NSWorkspace.sessionDidBecomeActiveNotification,
+            object: nil
+        )
+        DistributedNotificationCenter.default().addObserver(
+            self,
+            selector: #selector(screenSaverDidStart),
+            name: Notification.Name("com.apple.screensaver.didstart"),
+            object: nil
+        )
+        DistributedNotificationCenter.default().addObserver(
+            self,
+            selector: #selector(screenSaverDidStop),
+            name: Notification.Name("com.apple.screensaver.didstop"),
+            object: nil
+        )
 
         if !wallpaper.start(videoURLs: videoLibrary.playbackURLs(),
                             playbackOrder: videoLibrary.playbackOrder,
-                            soundEnabled: videoLibrary.soundEnabled) {
+                            soundEnabled: effectiveSoundEnabled) {
             let alert = NSAlert()
             alert.messageText = L("alert.noVideos.title")
             alert.informativeText = L("alert.noVideos.message")
@@ -65,6 +108,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        DistributedNotificationCenter.default().removeObserver(self)
         keepAwake.deactivate()
         wallpaper.stop()
     }
@@ -79,7 +123,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             _ = wallpaper.start(videoURLs: videoLibrary.playbackURLs(),
                                 playbackOrder: videoLibrary.playbackOrder,
-                                soundEnabled: videoLibrary.soundEnabled)
+                                soundEnabled: effectiveSoundEnabled)
         }
     }
 
@@ -133,7 +177,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func toggleVideoSound() {
         let enabled = !videoLibrary.soundEnabled
         videoLibrary.setSoundEnabled(enabled)
-        wallpaper.setSoundEnabled(enabled)
+        applyEffectiveSoundEnabled()
     }
 
     func setKeepAwakeDuration(_ duration: TimeInterval) {
@@ -204,6 +248,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                  playbackOrder: videoLibrary.playbackOrder)
     }
 
+    private var effectiveSoundEnabled: Bool {
+        videoLibrary.soundEnabled && audioSuppressionReasons.isEmpty
+    }
+
+    private func applyEffectiveSoundEnabled() {
+        wallpaper.setSoundEnabled(effectiveSoundEnabled)
+    }
+
+    private func suppressAudio(for reason: AudioSuppressionReason) {
+        guard audioSuppressionReasons.insert(reason).inserted else { return }
+        applyEffectiveSoundEnabled()
+    }
+
+    private func restoreAudio(for reason: AudioSuppressionReason) {
+        guard audioSuppressionReasons.remove(reason) != nil else { return }
+        applyEffectiveSoundEnabled()
+    }
+
     private func applyDockIconVisibility() {
         NSApp.setActivationPolicy(dockIconVisible ? .regular : .accessory)
         wallpaper.reattach()
@@ -222,6 +284,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func systemDidWake() {
+        restoreAudio(for: .displaySleep)
         wallpaper.reattach()
+    }
+
+    @objc private func screensDidSleep() {
+        suppressAudio(for: .displaySleep)
+    }
+
+    @objc private func screensDidWake() {
+        restoreAudio(for: .displaySleep)
+        wallpaper.reattach()
+    }
+
+    @objc private func sessionDidResignActive() {
+        suppressAudio(for: .inactiveSession)
+    }
+
+    @objc private func sessionDidBecomeActive() {
+        restoreAudio(for: .inactiveSession)
+    }
+
+    @objc private func screenSaverDidStart() {
+        suppressAudio(for: .screenSaver)
+    }
+
+    @objc private func screenSaverDidStop() {
+        restoreAudio(for: .screenSaver)
     }
 }

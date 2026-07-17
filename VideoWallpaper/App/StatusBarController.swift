@@ -203,9 +203,16 @@ final class StatusBarController: NSObject, NSMenuDelegate {
                 item.state = .off
                 continue
             }
-            item.state = keepAwakeIsActive
-                && abs(duration - (app.keepAwake.activeDuration ?? -1)) < 0.5
-                ? .on : .off
+            let activeDuration = app.keepAwake.activeDuration
+            let matches: Bool
+            if let activeDuration = activeDuration {
+                matches = activeDuration == duration
+                    || (duration.isFinite && activeDuration.isFinite
+                        && abs(duration - activeDuration) < 0.5)
+            } else {
+                matches = false
+            }
+            item.state = keepAwakeIsActive && matches ? .on : .off
         }
         keepAwakeCustomItem.state = keepAwakeIsActive && app.keepAwake.isCustomDuration
             ? .on : .off
@@ -226,13 +233,20 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             lastAwakeIconState = active
         }
 
-        guard active, let remaining = app.keepAwake.remainingTime else {
+        guard active else {
             keepAwakeMenuItem.title = L("menu.keepAwake")
             keepAwakeRemainingItem.isHidden = true
             statusItem.button?.toolTip = "VideoWallpaper"
             return
         }
-        let formatted = Self.formatRemainingTime(remaining)
+        let formatted: String
+        if app.keepAwake.isIndefinite {
+            formatted = L("keepAwake.forever")
+        } else if let remaining = app.keepAwake.remainingTime {
+            formatted = Self.formatRemainingTime(remaining)
+        } else {
+            formatted = "00:00"
+        }
         keepAwakeMenuItem.title = L("keepAwake.menuActive", formatted)
         keepAwakeRemainingItem.title = L("keepAwake.remaining", formatted)
         keepAwakeRemainingItem.isHidden = false

@@ -30,6 +30,7 @@
 "keepAwake.1hour" = "1 小時";
 "keepAwake.2hours" = "2 小時";
 "keepAwake.5hours" = "5 小時";
+"keepAwake.forever" = "永久";
 "keepAwake.custom" = "自訂…";
 "keepAwake.remaining" = "剩餘時間：%@";
 "keepAwake.menuActive" = "保持螢幕喚醒 · %@";

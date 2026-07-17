@@ -2,9 +2,8 @@ import AppKit
 import AVFoundation
 import QuartzCore
 
-/// Discovers bundled ocean footage. Keeping the `video` directory as an Xcode
-/// folder reference means newly added MP4/MOV/M4V files automatically become
-/// part of the application on the next build.
+/// Discovers bundled ocean footage. The `video` directory is copied as a bundle
+/// resource, so newly added MP4/MOV/M4V files are included on the next build.
 enum OceanVideoLibrary {
     private static let supportedExtensions = Set(["mp4", "mov", "m4v"])
     private static let defaultFilename = "video-1080.mp4"

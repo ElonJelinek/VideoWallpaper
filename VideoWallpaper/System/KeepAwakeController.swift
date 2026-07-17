@@ -7,6 +7,7 @@ enum KeepAwakePreset: CaseIterable {
     case oneHour
     case twoHours
     case fiveHours
+    case forever
 
     var duration: TimeInterval {
         switch self {
@@ -16,6 +17,7 @@ enum KeepAwakePreset: CaseIterable {
         case .oneHour: return 60 * 60
         case .twoHours: return 2 * 60 * 60
         case .fiveHours: return 5 * 60 * 60
+        case .forever: return .infinity
         }
     }
 
@@ -27,6 +29,7 @@ enum KeepAwakePreset: CaseIterable {
         case .oneHour: return "keepAwake.1hour"
         case .twoHours: return "keepAwake.2hours"
         case .fiveHours: return "keepAwake.5hours"
+        case .forever: return "keepAwake.forever"
         }
     }
 }
@@ -39,14 +42,21 @@ final class KeepAwakeController {
     private(set) var expirationDate: Date?
 
     var isActive: Bool {
-        activity != nil && expirationDate.map { $0 > Date() } == true
+        guard activity != nil else { return false }
+        return expirationDate.map { $0 > Date() } ?? true
     }
 
     var isCustomDuration: Bool {
         guard let duration = activeDuration else { return false }
         return !KeepAwakePreset.allCases.contains {
-            abs($0.duration - duration) < 0.5
+            $0.duration == duration
+                || ($0.duration.isFinite && duration.isFinite
+                    && abs($0.duration - duration) < 0.5)
         }
+    }
+
+    var isIndefinite: Bool {
+        isActive && activeDuration?.isInfinite == true
     }
 
     var remainingTime: TimeInterval? {
@@ -55,22 +65,24 @@ final class KeepAwakeController {
     }
 
     func activate(for duration: TimeInterval) {
-        guard duration > 0 else {
+        guard duration > 0, !duration.isNaN else {
             deactivate()
             return
         }
         deactivate()
         activeDuration = duration
-        expirationDate = Date(timeIntervalSinceNow: duration)
+        expirationDate = duration.isFinite ? Date(timeIntervalSinceNow: duration) : nil
         activity = ProcessInfo.processInfo.beginActivity(
             options: [.idleDisplaySleepDisabled],
             reason: L("keepAwake.reason")
         )
-        let timer = Timer(timeInterval: duration, repeats: false) { [weak self] _ in
-            self?.deactivate()
+        if duration.isFinite {
+            let timer = Timer(timeInterval: duration, repeats: false) { [weak self] _ in
+                self?.deactivate()
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            expirationTimer = timer
         }
-        RunLoop.main.add(timer, forMode: .common)
-        expirationTimer = timer
     }
 
     func deactivate() {

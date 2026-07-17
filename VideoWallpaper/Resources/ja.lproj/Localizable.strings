@@ -30,6 +30,7 @@
 "keepAwake.1hour" = "1時間";
 "keepAwake.2hours" = "2時間";
 "keepAwake.5hours" = "5時間";
+"keepAwake.forever" = "無期限";
 "keepAwake.custom" = "カスタム…";
 "keepAwake.remaining" = "残り時間：%@";
 "keepAwake.menuActive" = "画面をスリープさせない · %@";
