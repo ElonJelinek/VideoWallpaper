@@ -1,0 +1,29 @@
+# macOS metadata
+.DS_Store
+**/.DS_Store
+
+# Xcode user and build output
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+
+# Locally generated application bundles and installers
+release/
+dist/
+*.dmg
+*.app
+*.saver
+
+# Visual QA references are intentionally kept local
+Screenshot/
+
+# SwiftPM caches, if the project is opened with package tooling
+.build/
+.swiftpm/
+
+# Large local video sources
+*.mp4
+!video/video-1080.mp4
