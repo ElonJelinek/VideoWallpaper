@@ -4,7 +4,7 @@ import AppKit
 /// template image so it remains visible on every supported macOS appearance.
 final class StatusBarController: NSObject, NSMenuDelegate {
     private static let statusIconSize = NSSize(width: 21, height: 21)
-    private static let statusItemLength: CGFloat = 24
+    private static let statusItemLength: CGFloat = 21
     private weak var app: AppDelegate?
     private let statusItem: NSStatusItem
     private let normalStatusIcon: NSImage
