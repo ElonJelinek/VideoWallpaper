@@ -49,6 +49,7 @@ plutil -replace CFBundleExecutable -string "VideoWallpaper" "$APP/Contents/Info.
 plutil -replace CFBundleIdentifier -string "com.randwind.sharks3d.video" "$APP/Contents/Info.plist"
 plutil -replace LSMinimumSystemVersion -string "10.15" "$APP/Contents/Info.plist"
 cp "$ROOT/VideoWallpaper/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+cp "$ROOT/VideoWallpaper/MenuBarIcon.png" "$APP/Contents/Resources/MenuBarIcon.png"
 cp -R "$ROOT/video" "$APP/Contents/Resources/video"
 cp -R "$ROOT/VideoWallpaper/Resources/"*.lproj "$APP/Contents/Resources/"
 

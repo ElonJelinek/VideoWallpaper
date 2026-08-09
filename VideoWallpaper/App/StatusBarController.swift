@@ -1,8 +1,10 @@
 import AppKit
 
-/// Menu-bar controls for the video desktop. The icon is drawn locally as a
+/// Menu-bar controls for the video desktop. The status icon is loaded as a
 /// template image so it remains visible on every supported macOS appearance.
 final class StatusBarController: NSObject, NSMenuDelegate {
+    private static let statusIconSize = NSSize(width: 21, height: 21)
+    private static let statusItemLength: CGFloat = 24
     private weak var app: AppDelegate?
     private let statusItem: NSStatusItem
     private let normalStatusIcon: NSImage
@@ -25,9 +27,9 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
     init(app: AppDelegate) {
         self.app = app
-        normalStatusIcon = Self.makeSharkIcon(awake: false)
-        awakeStatusIcon = Self.makeSharkIcon(awake: true)
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        normalStatusIcon = Self.makeStatusIcon(awake: false)
+        awakeStatusIcon = Self.makeStatusIcon(awake: true)
+        statusItem = NSStatusBar.system.statusItem(withLength: Self.statusItemLength)
         super.init()
         statusItem.button?.image = normalStatusIcon
         statusItem.button?.imagePosition = .imageOnly
@@ -328,16 +330,31 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     }
     @objc private func quitApplication() { NSApp.terminate(nil) }
 
-    private static func makeSharkIcon(awake: Bool) -> NSImage {
-        let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
-            NSColor.black.setFill()
-            if awake {
-                NSColor.black.setStroke()
-                let ring = NSBezierPath(ovalIn: NSRect(x: 0.6, y: 0.6,
-                                                       width: 16.8, height: 16.8))
-                ring.lineWidth = 1.35
-                ring.stroke()
+    private static func makeStatusIcon(awake: Bool) -> NSImage {
+        if let url = Bundle.main.url(forResource: "MenuBarIcon", withExtension: "png"),
+           let baseImage = NSImage(contentsOf: url) {
+            baseImage.size = statusIconSize
+            guard awake else {
+                baseImage.isTemplate = true
+                return baseImage
             }
+
+            baseImage.isTemplate = false
+            let image = NSImage(size: statusIconSize, flipped: false) { rect in
+                NSColor.systemBlue.setFill()
+                rect.fill()
+                baseImage.draw(in: rect, from: .zero, operation: .destinationIn, fraction: 1)
+                return true
+            }
+            image.isTemplate = false
+            return image
+        }
+        return makeFallbackStatusIcon(awake: awake)
+    }
+
+    private static func makeFallbackStatusIcon(awake: Bool) -> NSImage {
+        let image = NSImage(size: statusIconSize, flipped: false) { _ in
+            (awake ? NSColor.systemBlue : NSColor.black).setFill()
             let body = NSBezierPath()
             body.move(to: NSPoint(x: 1.2, y: 9.0))
             body.curve(to: NSPoint(x: 13.1, y: 9.0),
@@ -364,7 +381,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             fin.fill()
             return true
         }
-        image.isTemplate = true
+        image.isTemplate = !awake
         return image
     }
 }
